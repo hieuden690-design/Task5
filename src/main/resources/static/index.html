@@ -1,0 +1,824 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        font-family: "Inter", sans-serif;
+        margin: 0;
+        background: #eef1f5;
+      }
+      header {
+        background: #1f2937;
+        color: #fff;
+        padding: 16px;
+        text-align: center;
+        font-weight: 600;
+      }
+      .container {
+        max-width: 1100px;
+        margin: auto;
+        padding: 25px;
+      }
+      .tabs {
+        text-align: center;
+        margin-bottom: 25px;
+      }
+      .tab {
+        display: inline-block;
+        padding: 7px 16px;
+        margin: 0 6px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        cursor: pointer;
+        font-size: 14px;
+      }
+      .tab.active {
+        background: #2563eb;
+        color: white;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 25px;
+      }
+      .card {
+        background: #fff;
+        padding: 22px;
+        border-radius: 14px;
+        text-align: center;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.08);
+        transition: 0.3s;
+      }
+      .card:hover {
+        transform: translateY(-5px);
+      }
+      .subtitle {
+        font-size: 13px;
+        color: #6b7280;
+        margin: 8px 0 12px;
+      }
+      button {
+        padding: 9px 18px;
+        border: none;
+        border-radius: 7px;
+        background: #2563eb;
+        color: white;
+        cursor: pointer;
+        font-size: 14px;
+        margin: 5px;
+      }
+      button:disabled {
+        background: #9ca3af;
+        cursor: not-allowed;
+      }
+      .hidden {
+        display: none;
+      }
+      .quiz-box {
+        max-width: 560px;
+        margin: auto;
+        background: white;
+        padding: 28px;
+        border-radius: 14px;
+        box-shadow: 0 10px 25px rgba(0, 0, 0, 0.12);
+        animation: fadeIn 0.4s ease;
+      }
+      .option {
+        padding: 13px;
+        margin: 10px 0;
+        border: 1px solid #ddd;
+        border-radius: 7px;
+        cursor: pointer;
+      }
+      .option.selected {
+        background: #e0ecff;
+        border-color: #2563eb;
+      }
+      .progress {
+        height: 10px;
+        background: #e5e7eb;
+        border-radius: 10px;
+        margin-bottom: 10px;
+        overflow: hidden;
+      }
+      .progress-bar {
+        height: 100%;
+        background: #2563eb;
+        width: 0%;
+      }
+      .progress-text {
+        font-size: 12px;
+        text-align: right;
+        margin-bottom: 8px;
+        color: #6b7280;
+      }
+      .actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 18px;
+      }
+      .center {
+        text-align: center;
+      }
+      .correct {
+        color: green;
+      }
+      .wrong {
+        color: red;
+      }
+      @keyframes fadeIn {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header id="pageTitle">Tech Skill Exams</header>
+
+    <div class="container" id="home">
+      <div class="tabs">
+        <span class="tab active" onclick="filter('all', this)">All</span>
+        <span class="tab" onclick="filter('java', this)">Java</span>
+        <span class="tab" onclick="filter('python', this)">Python</span>
+        <span class="tab" onclick="filter('cpp', this)">C++</span>
+      </div>
+      <div class="grid" id="examGrid"></div>
+    </div>
+
+    <div class="container hidden" id="quiz">
+      <div class="quiz-box">
+        <div id="questionCount"></div>
+        <div class="progress-text" id="progressText"></div>
+        <div class="progress">
+          <div class="progress-bar" id="progress"></div>
+        </div>
+        <h3 id="question"></h3>
+        <div id="options"></div>
+        <div class="actions">
+          <button id="prevBtn" onclick="prevQuestion()">Previous</button>
+          <button onclick="nextQuestion()">Next</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="container hidden" id="result">
+      <div class="quiz-box center">
+        <h2>🎉 Exam Completed!</h2>
+        <p id="score"></p>
+        <p id="percent"></p>
+        <button onclick="showReview()">Review Exam</button>
+        <button onclick="goHome()">Back to Home</button>
+      </div>
+    </div>
+
+    <div class="container hidden" id="review">
+      <div class="quiz-box" id="reviewContent"></div>
+      <div class="center"><button onclick="goHome()">Back to Home</button></div>
+    </div>
+
+    <script>
+      const exams = [
+        {
+          name: "Java Basic",
+          cat: "java",
+          level: "basic",
+          desc: "Test your fundamental knowledge of Java syntax and concepts",
+        },
+        {
+          name: "Java Intermediate",
+          cat: "java",
+          level: "intermediate",
+          desc: "Challenge yourself with object-oriented and collection-based questions",
+        },
+        {
+          name: "Java Advanced",
+          cat: "java",
+          level: "advanced",
+          desc: "Test advanced Java skills like Streams, Concurrency, and Spring Boot",
+        },
+        {
+          name: "Python Basic",
+          cat: "python",
+          level: "basic",
+          desc: "Start your Python journey with variables, loops, and conditions",
+        },
+        {
+          name: "Python Intermediate",
+          cat: "python",
+          level: "intermediate",
+          desc: "Explore data structures, functions, and modules in Python",
+        },
+        {
+          name: "Python Advanced",
+          cat: "python",
+          level: "advanced",
+          desc: "Master advanced Python topics including OOP and decorators",
+        },
+        {
+          name: "C++ Basic",
+          cat: "cpp",
+          level: "basic",
+          desc: "Learn the basics of C++ syntax, variables, and control structures",
+        },
+        {
+          name: "C++ Intermediate",
+          cat: "cpp",
+          level: "intermediate",
+          desc: "Improve your understanding of classes, pointers, and templates",
+        },
+        {
+          name: "C++ Advanced",
+          cat: "cpp",
+          level: "advanced",
+          desc: "Dive into memory management, STL, and advanced object-oriented design",
+        },
+      ];
+
+      // 10 REAL QUESTIONS EACH
+      const questionBank = {
+        java: {
+          basic: [
+            {
+              q: "What is JVM?",
+              options: ["Java Virtual Machine", "Var", "Method", "None"],
+              answer: 0,
+            },
+            {
+              q: "Keyword for class?",
+              options: ["class", "define", "struct", "func"],
+              answer: 0,
+            },
+            {
+              q: "Primitive type?",
+              options: ["int", "String", "Array", "Object"],
+              answer: 0,
+            },
+            {
+              q: "Entry method?",
+              options: ["main()", "start()", "run()", "init()"],
+              answer: 0,
+            },
+            {
+              q: "Keyword create object?",
+              options: ["new", "make", "init", "create"],
+              answer: 0,
+            },
+            {
+              q: "Boolean values?",
+              options: ["true/false", "yes/no", "1/0", "on/off"],
+              answer: 0,
+            },
+            {
+              q: "Extension?",
+              options: [".java", ".js", ".py", ".cpp"],
+              answer: 0,
+            },
+            {
+              q: "Print output?",
+              options: ["System.out.println", "print", "echo", "cout"],
+              answer: 0,
+            },
+            { q: "Comment?", options: ["//", "#", "--", "/*"], answer: 0 },
+            {
+              q: "Loop keyword?",
+              options: ["for", "repeat", "iterate", "loop"],
+              answer: 0,
+            },
+          ],
+          intermediate: [
+            {
+              q: "Inheritance keyword?",
+              options: ["extends", "implements", "inherits", "super"],
+              answer: 0,
+            },
+            {
+              q: "Interface keyword?",
+              options: ["interface", "class", "type", "struct"],
+              answer: 0,
+            },
+            {
+              q: "Collection no duplicates?",
+              options: ["Set", "List", "Map", "Array"],
+              answer: 0,
+            },
+            {
+              q: "Exception handling?",
+              options: ["try-catch", "if", "loop", "switch"],
+              answer: 0,
+            },
+            {
+              q: "Polymorphism means?",
+              options: ["many forms", "one form", "none", "multi class"],
+              answer: 0,
+            },
+            {
+              q: "Encapsulation?",
+              options: ["data hiding", "looping", "sorting", "none"],
+              answer: 0,
+            },
+            {
+              q: "Abstract keyword?",
+              options: ["abstract", "virtual", "static", "final"],
+              answer: 0,
+            },
+            {
+              q: "Method override?",
+              options: ["same signature", "different", "none", "random"],
+              answer: 0,
+            },
+            {
+              q: "List example?",
+              options: ["ArrayList", "HashMap", "TreeSet", "Vector"],
+              answer: 0,
+            },
+            {
+              q: "Access private?",
+              options: ["same class", "anywhere", "package", "subclass"],
+              answer: 0,
+            },
+          ],
+          advanced: [
+            {
+              q: "Thread creation?",
+              options: ["Thread class", "Loop", "If", "Switch"],
+              answer: 0,
+            },
+            {
+              q: "Stream API used for?",
+              options: ["data processing", "UI", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Lambda introduced in?",
+              options: ["Java 8", "Java 5", "Java 11", "Java 2"],
+              answer: 0,
+            },
+            {
+              q: "Synchronized means?",
+              options: ["thread safe", "fast", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Executor service?",
+              options: ["thread pool", "loop", "if", "map"],
+              answer: 0,
+            },
+            {
+              q: "Optional class?",
+              options: ["avoid null", "loop", "thread", "none"],
+              answer: 0,
+            },
+            {
+              q: "Garbage collection?",
+              options: ["memory cleanup", "loop", "sort", "none"],
+              answer: 0,
+            },
+            {
+              q: "JDK includes?",
+              options: ["JRE+tools", "JVM only", "compiler only", "none"],
+              answer: 0,
+            },
+            {
+              q: "Serialization?",
+              options: ["object to bytes", "bytes to obj", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Spring Boot used for?",
+              options: ["web apps", "games", "AI", "none"],
+              answer: 0,
+            },
+          ],
+        },
+
+        python: {
+          basic: [
+            {
+              q: "Function keyword?",
+              options: ["def", "func", "lambda", "function"],
+              answer: 0,
+            },
+            { q: "List syntax?", options: ["[]", "{}", "()", "<>"], answer: 0 },
+            {
+              q: "Print?",
+              options: ["print()", "echo", "cout", "log"],
+              answer: 0,
+            },
+            { q: "Comment?", options: ["#", "//", "--", "/*"], answer: 0 },
+            { q: "Boolean?", options: ["True", "Yes", "1", "On"], answer: 0 },
+            {
+              q: "Loop?",
+              options: ["for", "repeat", "loop", "iterate"],
+              answer: 0,
+            },
+            {
+              q: "String type?",
+              options: ["str", "string", "char", "text"],
+              answer: 0,
+            },
+            {
+              q: "Length?",
+              options: ["len()", "size()", "count()", "length()"],
+              answer: 0,
+            },
+            {
+              q: "Input?",
+              options: ["input()", "read()", "scan()", "get()"],
+              answer: 0,
+            },
+            { q: "Tuple?", options: ["()", "[]", "{}", "<>"], answer: 0 },
+          ],
+          intermediate: [
+            { q: "Dict syntax?", options: ["{}", "[]", "()", "<>"], answer: 0 },
+            {
+              q: "List comprehension?",
+              options: ["short loop", "class", "dict", "none"],
+              answer: 0,
+            },
+            {
+              q: "Exception?",
+              options: ["try", "catch", "error", "handle"],
+              answer: 0,
+            },
+            {
+              q: "Lambda?",
+              options: ["anonymous func", "loop", "class", "none"],
+              answer: 0,
+            },
+            {
+              q: "Set unique?",
+              options: ["yes", "no", "maybe", "none"],
+              answer: 0,
+            },
+            {
+              q: "File open?",
+              options: ["open()", "read()", "file()", "load()"],
+              answer: 0,
+            },
+            {
+              q: "Module import?",
+              options: ["import", "include", "require", "using"],
+              answer: 0,
+            },
+            {
+              q: "Range?",
+              options: ["range()", "loop()", "count()", "seq()"],
+              answer: 0,
+            },
+            {
+              q: "Map function?",
+              options: ["map()", "apply()", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Filter?",
+              options: ["filter()", "select()", "find()", "none"],
+              answer: 0,
+            },
+          ],
+          advanced: [
+            {
+              q: "Generator keyword?",
+              options: ["yield", "return", "break", "pass"],
+              answer: 0,
+            },
+            { q: "Decorator?", options: ["@", "#", "$", "!"], answer: 0 },
+            {
+              q: "GIL?",
+              options: ["global lock", "thread", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Async keyword?",
+              options: ["async", "await", "sync", "run"],
+              answer: 0,
+            },
+            {
+              q: "Context manager?",
+              options: ["with", "open", "try", "loop"],
+              answer: 0,
+            },
+            {
+              q: "Numpy used for?",
+              options: ["arrays", "web", "game", "none"],
+              answer: 0,
+            },
+            {
+              q: "Pandas used for?",
+              options: ["data", "UI", "game", "none"],
+              answer: 0,
+            },
+            {
+              q: "__init__?",
+              options: ["constructor", "loop", "func", "none"],
+              answer: 0,
+            },
+            {
+              q: "Thread module?",
+              options: ["threading", "thread", "multi", "none"],
+              answer: 0,
+            },
+            {
+              q: "Virtualenv?",
+              options: ["env isolation", "loop", "thread", "none"],
+              answer: 0,
+            },
+          ],
+        },
+
+        cpp: {
+          basic: [
+            {
+              q: "Header IO?",
+              options: ["iostream", "stdio", "math", "conio"],
+              answer: 0,
+            },
+            {
+              q: "Print?",
+              options: ["cout", "print", "echo", "log"],
+              answer: 0,
+            },
+            {
+              q: "Input?",
+              options: ["cin", "scan", "read", "input"],
+              answer: 0,
+            },
+            { q: "Comment?", options: ["//", "#", "--", "/*"], answer: 0 },
+            {
+              q: "Main function?",
+              options: ["main()", "start()", "run()", "init()"],
+              answer: 0,
+            },
+            {
+              q: "Variable int?",
+              options: ["int", "num", "var", "let"],
+              answer: 0,
+            },
+            {
+              q: "Loop?",
+              options: ["for", "repeat", "iterate", "loop"],
+              answer: 0,
+            },
+            {
+              q: "If condition?",
+              options: ["if", "check", "when", "cond"],
+              answer: 0,
+            },
+            { q: "Array?", options: ["[]", "{}", "()", "<>"], answer: 0 },
+            {
+              q: "Return?",
+              options: ["return", "send", "give", "end"],
+              answer: 0,
+            },
+          ],
+          intermediate: [
+            { q: "Pointer symbol?", options: ["*", "&", "%", "@"], answer: 0 },
+            {
+              q: "Reference symbol?",
+              options: ["&", "*", "%", "@"],
+              answer: 0,
+            },
+            {
+              q: "Class keyword?",
+              options: ["class", "struct", "obj", "type"],
+              answer: 0,
+            },
+            {
+              q: "Access private?",
+              options: ["class only", "all", "none", "friend"],
+              answer: 0,
+            },
+            {
+              q: "Constructor?",
+              options: ["same name", "init", "start", "none"],
+              answer: 0,
+            },
+            { q: "Destructor?", options: ["~", "!", "#", "$"], answer: 0 },
+            {
+              q: "Inheritance?",
+              options: [":", "extends", "super", "base"],
+              answer: 0,
+            },
+            {
+              q: "Polymorphism?",
+              options: ["virtual", "static", "inline", "const"],
+              answer: 0,
+            },
+            {
+              q: "Namespace?",
+              options: ["std", "global", "main", "local"],
+              answer: 0,
+            },
+            {
+              q: "Vector lib?",
+              options: ["vector", "array", "list", "map"],
+              answer: 0,
+            },
+          ],
+          advanced: [
+            {
+              q: "STL stands for?",
+              options: [
+                "Standard Template Library",
+                "System Tool Lib",
+                "Static Lib",
+                "None",
+              ],
+              answer: 0,
+            },
+            {
+              q: "Template?",
+              options: ["generic", "loop", "class", "none"],
+              answer: 0,
+            },
+            {
+              q: "Smart pointer?",
+              options: ["auto memory", "loop", "thread", "none"],
+              answer: 0,
+            },
+            {
+              q: "Unique ptr?",
+              options: ["single owner", "multi", "none", "loop"],
+              answer: 0,
+            },
+            {
+              q: "Shared ptr?",
+              options: ["multi owner", "single", "none", "loop"],
+              answer: 0,
+            },
+            {
+              q: "Move semantics?",
+              options: ["resource transfer", "copy", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Lambda?",
+              options: ["anonymous", "class", "loop", "none"],
+              answer: 0,
+            },
+            {
+              q: "Auto keyword?",
+              options: ["type infer", "loop", "class", "none"],
+              answer: 0,
+            },
+            {
+              q: "Thread lib?",
+              options: ["thread", "pthread", "multi", "none"],
+              answer: 0,
+            },
+            {
+              q: "RAII?",
+              options: ["resource mgmt", "loop", "thread", "none"],
+              answer: 0,
+            },
+          ],
+        },
+      };
+
+      let questions = [],
+        current = 0,
+        answers = [];
+
+      function renderExams(filterCat = "all") {
+        let html = "";
+        exams.forEach((e) => {
+          if (filterCat === "all" || e.cat === filterCat) {
+            html += `<div class='card'><h3>${e.name}</h3><div class='subtitle'>${e.desc}</div><button onclick="startExam('${e.cat}','${e.level}')">Take Exam</button></div>`;
+          }
+        });
+        document.getElementById("examGrid").innerHTML = html;
+      }
+
+      function filter(cat, el) {
+        document
+          .querySelectorAll(".tab")
+          .forEach((t) => t.classList.remove("active"));
+        el.classList.add("active");
+        renderExams(cat);
+      }
+
+      function shuffle(arr) {
+        return arr.sort(() => Math.random() - 0.5);
+      }
+
+      function shuffleQuestion(q) {
+        const options = [...q.options];
+        const correct = q.options[q.answer];
+
+        const shuffled = options.sort(() => Math.random() - 0.5);
+        const newAnswer = shuffled.indexOf(correct);
+
+        return {
+          q: q.q,
+          options: shuffled,
+          answer: newAnswer,
+        };
+      }
+
+      function startExam(cat, level) {
+        // 🎯 Set dynamic title
+        const examName =
+          cat.toUpperCase() +
+          " " +
+          level.charAt(0).toUpperCase() +
+          level.slice(1) +
+          " Exam";
+
+        document.getElementById("pageTitle").innerText = examName;
+
+        questions = questionBank[cat][level].map(shuffleQuestion);
+        questions = shuffle(questions);
+
+        current = 0;
+        answers = [];
+
+        document.getElementById("home").classList.add("hidden");
+        document.getElementById("quiz").classList.remove("hidden");
+
+        loadQuestion();
+      }
+
+      function loadQuestion() {
+        let q = questions[current];
+        document.getElementById("questionCount").innerText =
+          `Question ${current + 1}/10`;
+        document.getElementById("progress").style.width =
+          (current / 10) * 100 + "%";
+        document.getElementById("progressText").innerText =
+          Math.round(((current + 1) / 10) * 100) + "%";
+        document.getElementById("question").innerText = q.q;
+        document.getElementById("prevBtn").disabled = current === 0;
+        let html = "";
+        q.options.forEach((opt, i) => {
+          let sel = answers[current] === i ? "selected" : "";
+          html += `<div class='option ${sel}' onclick='select(${i},this)'>${opt}</div>`;
+        });
+        document.getElementById("options").innerHTML = html;
+      }
+
+      function select(i, el) {
+        answers[current] = i;
+        document
+          .querySelectorAll(".option")
+          .forEach((o) => o.classList.remove("selected"));
+        el.classList.add("selected");
+      }
+
+      function nextQuestion() {
+        if (answers[current] == null) return alert("Select answer");
+        if (current < 9) {
+          current++;
+          loadQuestion();
+        } else finish();
+      }
+      function prevQuestion() {
+        if (current > 0) {
+          current--;
+          loadQuestion();
+        }
+      }
+
+      function finish() {
+        let score = 0;
+        questions.forEach((q, i) => {
+          if (answers[i] === q.answer) score++;
+        });
+        document.getElementById("quiz").classList.add("hidden");
+        document.getElementById("result").classList.remove("hidden");
+        document.getElementById("score").innerText = `Score: ${score}/10`;
+        document.getElementById("percent").innerText =
+          `Percentage: ${score * 10}%`;
+      }
+
+      function showReview() {
+        document.getElementById("result").classList.add("hidden");
+        document.getElementById("review").classList.remove("hidden");
+        let html = "";
+        questions.forEach((q, i) => {
+          let correct = q.answer === answers[i];
+          html += `<p><b>Q${i + 1}:</b> ${q.q}<br>Your: <span class='${correct ? "correct" : "wrong"}'>${q.options[answers[i]]}</span><br>Correct: ${q.options[q.answer]}</p><hr>`;
+        });
+        document.getElementById("reviewContent").innerHTML = html;
+      }
+
+      function goHome() {
+        document.getElementById("pageTitle").innerText = "Tech Skill Exams";
+        location.reload(); // optional (you can remove later if you want smoother UX)
+      }
+
+      renderExams();
+    </script>
+  </body>
+</html>
